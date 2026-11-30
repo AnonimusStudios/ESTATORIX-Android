@@ -1,0 +1,71 @@
+# Este archivo se copia en GitHub como .github/workflows/build-apk.yml
+name: ESTATORIX - Compilar APK desde ZIP
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'ESTATORIX-Android-GitHub.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Verificar y compilar
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v6
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Extraer el proyecto enviado desde el teléfono
+        run: |
+          test -f ESTATORIX-Android-GitHub.zip
+          mkdir -p build-source
+          unzip -oq ESTATORIX-Android-GitHub.zip -d build-source
+          test -f build-source/android/app/build.gradle
+          test -f build-source/web/package.json
+
+      - name: Verificar las 74 pruebas de ESTATORIX
+        run: npm test --prefix build-source/web
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Gradle 8.13
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.13'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar plataforma y herramientas Android
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+
+      - name: Compilar APK
+        run: gradle -p build-source/android --no-daemon --stacktrace :app:assembleDebug
+
+      - name: Preparar APK descargable
+        run: |
+          mkdir -p dist
+          cp build-source/android/app/build/outputs/apk/debug/app-debug.apk dist/ESTATORIX-1.1.2-Android-debug.apk
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESTATORIX-Android-APK
+          path: dist/ESTATORIX-1.1.2-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 30
