@@ -1,4 +1,5 @@
-# Este archivo se copia en GitHub como .github/workflows/build-apk.yml
+
+# Este archivo compila ESTATORIX desde el ZIP subido al repositorio.
 name: ESTATORIX - Compilar APK desde ZIP
 
 on:
@@ -67,12 +68,12 @@ jobs:
       - name: Preparar APK descargable
         run: |
           mkdir -p dist
-          cp build-source/android/app/build/outputs/apk/debug/app-debug.apk dist/ESTATORIX-1.3.0-Android-debug.apk
+          cp build-source/android/app/build/outputs/apk/debug/app-debug.apk dist/ESTATORIX-1.4.0-Android-debug.apk
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
           name: ESTATORIX-Android-APK
-          path: dist/ESTATORIX-1.3.0-Android-debug.apk
+          path: dist/ESTATORIX-1.4.0-Android-debug.apk
           if-no-files-found: error
           retention-days: 30
