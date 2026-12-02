@@ -1,6 +1,4 @@
-
-# Este archivo compila ESTATORIX desde el ZIP subido al repositorio.
-name: ESTATORIX - Compilar APK desde ZIP
+name: ESTATORIX - Compilar APK Android 1.5.0
 
 on:
   push:
@@ -14,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Verificar y compilar
+    name: Pruebas y APK 1.5.0
     runs-on: ubuntu-24.04
     steps:
       - name: Descargar el repositorio
@@ -33,7 +31,7 @@ jobs:
           test -f build-source/android/app/build.gradle
           test -f build-source/web/package.json
 
-      - name: Ejecutar las pruebas automáticas de ESTATORIX
+      - name: Ejecutar pruebas automáticas
         run: npm test --prefix build-source/web
 
       - name: Preparar Java 17
@@ -46,6 +44,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.13'
+
+      - name: Preparar firma estable de ESTATORIX
+        env:
+          ESTATORIX_KEYSTORE_BASE64: ${{ secrets.ESTATORIX_KEYSTORE_BASE64 }}
+          ESTATORIX_STORE_PASSWORD: ${{ secrets.ESTATORIX_STORE_PASSWORD }}
+          ESTATORIX_KEY_ALIAS: ${{ secrets.ESTATORIX_KEY_ALIAS }}
+          ESTATORIX_KEY_PASSWORD: ${{ secrets.ESTATORIX_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ESTATORIX_KEYSTORE_BASE64" ] || [ -z "$ESTATORIX_STORE_PASSWORD" ] || [ -z "$ESTATORIX_KEY_ALIAS" ] || [ -z "$ESTATORIX_KEY_PASSWORD" ]; then
+            echo "::error::Configura primero los cuatro GitHub Actions secrets de firma estable indicados en README-ANDROID.md. No se generará un APK con firma efímera."
+            exit 1
+          fi
+          echo "$ESTATORIX_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/estatorix-stable.jks"
+          test -s "$RUNNER_TEMP/estatorix-stable.jks"
+          echo "ESTATORIX_KEYSTORE_PATH=$RUNNER_TEMP/estatorix-stable.jks" >> "$GITHUB_ENV"
+          echo "ESTATORIX_STORE_PASSWORD=$ESTATORIX_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ESTATORIX_KEY_ALIAS=$ESTATORIX_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ESTATORIX_KEY_PASSWORD=$ESTATORIX_KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Localizar Android SDK preinstalado
         run: |
@@ -68,12 +84,12 @@ jobs:
       - name: Preparar APK descargable
         run: |
           mkdir -p dist
-          cp build-source/android/app/build/outputs/apk/debug/app-debug.apk dist/ESTATORIX-1.4.0-Android-debug.apk
+          cp build-source/android/app/build/outputs/apk/debug/app-debug.apk dist/ESTATORIX-1.5.0-Android-debug.apk
 
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: ESTATORIX-Android-APK
-          path: dist/ESTATORIX-1.4.0-Android-debug.apk
+          name: ESTATORIX-Android-APK-1.5.0
+          path: dist/ESTATORIX-1.5.0-Android-debug.apk
           if-no-files-found: error
           retention-days: 30
